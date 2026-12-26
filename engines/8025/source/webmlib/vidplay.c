@@ -32,6 +32,20 @@
 #include "soundmix.h"
 #include "timer.h"
 
+#ifdef WIN
+__declspec(dllimport) void __stdcall Sleep(unsigned long);
+
+static void vidplay_sleep(unsigned int microseconds)
+{
+    Sleep((microseconds + 999U) / 1000U);
+}
+#else
+static void vidplay_sleep(unsigned int microseconds)
+{
+    usleep(microseconds);
+}
+#endif
+
 /*
 * Caskey, Damon V.
 * 2026-08-18
@@ -771,7 +785,7 @@ static int bgm_update_thread(void *data)
     while(!webm_stop_is_requested(&ctx->quit))
     {
         sound_update_music();
-        usleep(5000);
+                vidplay_sleep(5000);
     }
     return 0;
 }
@@ -1030,7 +1044,7 @@ static int audio_thread(void *data)
                     &retry_delay_microseconds
                 );
                 if(queue_result == 0) {
-                    usleep(retry_delay_microseconds);
+                    vidplay_sleep(retry_delay_microseconds);
                 }
             } while(!webm_stop_is_requested(audio_ctx->quit) &&
                     queue_result == 0);
@@ -1221,7 +1235,7 @@ static void webm_wait_for_preroll(webm_context *ctx)
             );
             return;
         }
-        usleep(1000);
+        vidplay_sleep(1000);
     }
 }
 

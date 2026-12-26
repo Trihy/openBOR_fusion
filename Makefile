@@ -1,3 +1,4 @@
+
 # OpenBOR multi-engine libretro core
 #
 #   make                       build for the host (Linux/BSD, macOS, Windows/MinGW)
@@ -16,7 +17,7 @@
 
 CORE_DIR := .
 .DEFAULT_GOAL := all
-TARGET_NAME ?= fartsbor
+TARGET_NAME ?= openBOR_fusion
 
 ifeq ($(platform),)
    platform = unix
@@ -40,6 +41,12 @@ CC ?= gcc
 OBJCOPY ?= objcopy
 LIBS := -lm
 SYM_PREFIX :=
+
+# Locate the static WinPthread library using the selected compiler.
+# This avoids depending on a fixed MSYS2/MinGW installation path.
+ifeq ($(platform), win)
+   WINPTHREAD_STATIC := $(shell $(CC) -print-file-name=libwinpthread.a)
+endif
 
 ifeq ($(platform), unix)
    TARGET  := $(TARGET_NAME)_libretro.so
@@ -153,7 +160,11 @@ $(foreach e,$(ENGINES_BUILT),$(eval $(call ENGINE_RULES,$(e))))
 all: $(TARGET)
 
 $(TARGET): $(OBJECTS) $(ENGINE_OBJECTS)
+ifeq ($(platform), win)
+	$(CC) $(fpic) $(SHARED) $(LDFLAGS) -o $@ $(OBJECTS) $(ENGINE_OBJECTS) $(LIBS) $(WINPTHREAD_STATIC)
+else
 	$(CC) $(fpic) $(SHARED) $(LDFLAGS) -o $@ $(OBJECTS) $(ENGINE_OBJECTS) $(LIBS)
+endif
 
 $(OBJDIR)/$(ENGINE_SET)/%.o: %.c
 	@mkdir -p $(dir $@)
